@@ -1,0 +1,13 @@
+/target/
+/.env
+/.env.*
+!/.env.example
+/data/
+/media/
+/manual/node_modules/
+/manual-output/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+/backups/

@@ -1,0 +1,14 @@
+.git
+.github
+target
+manual/node_modules
+manual-output
+.env
+.env.*
+!.env.example
+data
+media
+backups
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,82 @@
+services:
+  app:
+    build: .
+    image: threads-multi-account-manager:local
+    container_name: threads-manager-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      MEDIA_DIR: ${MEDIA_DIR}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      SESSION_SECRET: ${SESSION_SECRET}
+      THREADS_APP_ID: ${THREADS_APP_ID}
+      THREADS_APP_SECRET: ${THREADS_APP_SECRET}
+      MCP_API_KEY: ${MCP_API_KEY}
+      MCP_ALLOW_IMMEDIATE_PUBLISH: ${MCP_ALLOW_IMMEDIATE_PUBLISH:-false}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Tokyo}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MEDIA_VIDEO_MAX_MB: ${MEDIA_VIDEO_MAX_MB:-200}
+      FFPROBE_TIMEOUT_SEC: ${FFPROBE_TIMEOUT_SEC:-10}
+      FFPROBE_MAX_CONCURRENCY: ${FFPROBE_MAX_CONCURRENCY:-2}
+    volumes:
+      - app-data:/data
+      - media-data:/media
+      - backup-data:/backups
+    expose:
+      - "8080"
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/threads-multi-account-manager", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  backup:
+    image: threads-multi-account-manager:local
+    profiles: ["backup"]
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      MEDIA_DIR: ${MEDIA_DIR}
+    command: ["backup"]
+    volumes:
+      - app-data:/data
+      - media-data:/media:ro
+      - backup-data:/backups
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.example:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  app-data:
+  media-data:
+  backup-data:
+  caddy-data:
+  caddy-config:
